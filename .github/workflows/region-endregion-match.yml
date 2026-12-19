@@ -21,8 +21,8 @@ jobs:
     - name: Checkout ${{ inputs.script-path }}
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with :
+        # Files path are technically interpreted as directories but it does checkout them
         sparse-checkout: ${{ inputs.script-path }}
-        sparse-checkout-cone-mode: false
         persist-credentials: false
 
     - name: Check ${{ inputs.script-path }}

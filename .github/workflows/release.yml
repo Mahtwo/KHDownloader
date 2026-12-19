@@ -53,10 +53,11 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with :
         # Setting up sparse-checkout automatically adds filter: blob:none
+        # Files path are technically interpreted as directories but it does checkout them
+        # This is because e.g. A/B/C also includes every file (but not subdirectories) under A and A/B
+        # The root and by extension khd.ps1 is automatically included
         sparse-checkout: |
-          khd.ps1
           ${{ env.RELEASE_NOTES_PATH }}
-        sparse-checkout-cone-mode: false
         fetch-tags: true
         fetch-depth: 0
         persist-credentials: false

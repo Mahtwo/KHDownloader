@@ -21,10 +21,10 @@ jobs:
     - name: Checkout ${{ inputs.script-path }} and PSScriptAnalyzerSettings.psd1
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with :
+        # Files path are technically interpreted as directories but it does checkout them
+        # The root and by extension PSScriptAnalyzerSettings.psd1 is automatically included
         sparse-checkout: |
           ${{ inputs.script-path }}
-          PSScriptAnalyzerSettings.psd1
-        sparse-checkout-cone-mode: false
         persist-credentials: false
 
     - name: Install module PSScriptAnalyzer
