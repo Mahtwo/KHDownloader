@@ -19,11 +19,12 @@ jobs:
     runs-on: ubuntu-slim
     steps:
     - name: Checkout ${{ inputs.script-path }}
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with :
-        # Files path are technically interpreted as directories but it does checkout them
-        sparse-checkout: ${{ inputs.script-path }}
-        persist-credentials: false
+      env:
+        GH_TOKEN: ${{ github.token }}
+        INPUTS_SCRIPT_PATH: ${{ inputs.script-path }}
+      # No git stuff is later needed, so this is better and faster than actions/checkout sparse-checkout cone mode false
+      # If the output path contains subdirectories they will be automatically created
+      run: gh repo read-file --repo "$GITHUB_REPOSITORY" "$INPUTS_SCRIPT_PATH" --ref "$GITHUB_SHA" --output "$INPUTS_SCRIPT_PATH"
 
     - name: Check ${{ inputs.script-path }}
       env:
