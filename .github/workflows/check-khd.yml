@@ -53,7 +53,7 @@ jobs:
       shell: pwsh -NonInteractive -NoProfile -Command ". '{0}'"
       env:
         # [] is inclusive, () is exclusive
-        PESTER_VERSION: '[5.9.2,6)'
+        PESTER_VERSION: '[6.3.0,7)'
       run: |
         # Versions are returned sorted from highest to lowest
         $pesterVersionExact = Find-PSResource -Name Pester -Version $env:PESTER_VERSION |

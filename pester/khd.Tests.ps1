@@ -5,11 +5,13 @@ param() # Necessary for the PSScriptAnalyzer suppress rules above
 
 #region Setup
 BeforeAll {
-	$writeDebugMock = $____Pester.Configuration.Output.Verbosity.Value -eq 'Diagnostic' -or
-	$____Pester.Configuration.Debug.WriteDebugMessages.Value -or $DebugPreference -in 'Inquire', 'Continue'
+	$writeDebugMock = $____Pester.Configuration.Debug.WriteDebugMessages.Value -or $DebugPreference -in 'Inquire', 'Continue'
 	$cmdlets = @{}
 	foreach ($cmdlet in 'Invoke-WebRequest', 'Test-Connection', 'New-Item', 'Move-Item', 'Remove-Item', 'Add-Content', 'Join-Path', 'ForEach-Object') {
 		$cmdlets.Add($cmdlet, (Get-Command -CommandType Cmdlet -Name $cmdlet))
+		# Since Pester V6, Mock throws if they exist for a specified command but were all filtered out by their -ParameterFilter
+		# [scriptblock]::Create is needed to have variables already parsed before calling the script block
+		Mock $cmdlet ([scriptblock]::Create("& $($cmdlets[$cmdlet]) @PesterBoundParameters"))
 	}
 	$khdFile = & $cmdlets['Join-Path'] (Split-Path -Parent $PSScriptRoot) 'khd.ps1'
 	$albumUrl = 'https://downloads.khinsider.com/game-soundtracks/album/powershell-and-pester-racing-original-soundtrack'
@@ -364,7 +366,7 @@ Describe 'khd.ps1' {
 				Set-TempFile 'Mix'
 				{ & $khdFile -Url $albumUrl -Format M4A -NoCoverArt } | Should -Not -Throw
 				# When mocked, ForEach-Object is called once per input
-				Should -Invoke ForEach-Object -Times 1 -Exactly -Because 'there is only one remaining song page URL'
+				Should -Invoke ForEach-Object -ParameterFilter { $Parallel -and $AsJob } -Times 1 -Exactly -Because 'there is only one remaining song page URL'
 				Get-ChildItem -LiteralPath $downloadAlbumDirectory -Filter '*.mp3' | Should -HaveCount 2
 				Get-ChildItem -LiteralPath $downloadAlbumDirectory -Filter '*.m4a' | Should -HaveCount 1
 				Get-ChildItem -LiteralPath $downloadAlbumDirectory | Should -HaveCount 3
