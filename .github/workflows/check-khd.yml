@@ -37,14 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # It may be possible to make some matrix jobs optional (so needing the job is successful even
-        # when those matrix jobs fail) using continue-on-error, the docs aren't clear about it
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest, macos-26-intel]
-        install-pester: [false]
-        include:
-            # ubuntu-slim has PowerShell but not Pester by default, and only 1 core
-          - os: ubuntu-slim
-            install-pester: true
+        os: [ubuntu-latest, ubuntu-26.04-arm, ubuntu-slim, windows-latest, windows-11-arm, macos-latest, macos-latest-large]
     name: Pester on ${{ matrix.os }}
     timeout-minutes: 5
     runs-on: ${{ matrix.os }}
@@ -56,15 +49,31 @@ jobs:
           pester
         persist-credentials: false
 
+    - name: Set PESTER_VERSION_EXACT
+      shell: pwsh -NonInteractive -NoProfile -Command ". '{0}'"
+      env:
+        # [] is inclusive, () is exclusive
+        PESTER_VERSION: '[5.9.2,6)'
+      run: |
+        # Versions are returned sorted from highest to lowest
+        $pesterVersionExact = Find-PSResource -Name Pester -Version $env:PESTER_VERSION |
+          Select-Object -First 1 -ExpandProperty Version
+        "PESTER_VERSION_EXACT=$pesterVersionExact" >> $env:GITHUB_ENV
+        "Pester version found: $pesterVersionExact" >> $env:GITHUB_STEP_SUMMARY
+
     - name: Install module Pester
-      if: ${{ matrix.install-pester }}
       shell: pwsh -NonInteractive -NoProfile -Command ". '{0}'"
       # Install-PSResource is much faster than Install-Module
-      run: Install-PSResource -Name Pester -Repository PSGallery -TrustRepository
+      run: |
+        if (-not (Get-InstalledPSResource -Name Pester -Version $env:PESTER_VERSION_EXACT -ErrorAction Ignore)) {
+          Install-PSResource -Name Pester -Version $env:PESTER_VERSION_EXACT -Repository PSGallery -TrustRepository
+        }
 
     - name: Run Pester
       shell: pwsh -NonInteractive -NoProfile -Command ". '{0}'"
       run: |
+        # Without Import-Module it uses the highest version installed
+        Import-Module -Name Pester -RequiredVersion $env:PESTER_VERSION_EXACT
         $config = New-PesterConfiguration
         $config.Run.Path = './pester/khd.Tests.ps1'
         $config.Run.Exit = $true
