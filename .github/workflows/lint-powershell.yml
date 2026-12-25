@@ -86,10 +86,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # fromJSON() are maybe parsed before case()? https://github.com/Mahtwo/KHDownloader/actions/runs/51828273079
         script-path: |-
           ${{ case(
-            needs.setup-variables.outputs.psscriptanalyzer_all == 'true', fromJSON(needs.setup-variables.outputs.all_files),
-            fromJSON(needs.setup-variables.outputs.changed_files)
+            needs.setup-variables.outputs.psscriptanalyzer_all == 'true', fromJSON(needs.setup-variables.outputs.all_files || '[]'),
+            fromJSON(needs.setup-variables.outputs.changed_files || '[]')
           ) }}
     uses: $/.github/workflows/psscriptanalyzer.yml
     with:
